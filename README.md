@@ -2,7 +2,7 @@
 
 Evaluating an LLM agent that answers engineering questions about water flowing in pipes (pressure drop, Reynolds number, heat transfer coefficient) by calling calculation tools.
 
-The point of the project is the evaluation, not the agent. Expected answers are computed by the same reference functions the tools wrap, so every check is deterministic. Correctness checks (value, unit, regime, missing inputs) decide whether a case passes. Process checks (trajectory, values and inputs traceable to tools) explain why it failed. Runs are traced with Logfire, repeated to measure variation, and reported with Wilson 95 % intervals. Unit tests run in CI on Linux and macOS. A CI gate runs the evaluations on labelled pull requests and weekly, and fails when a case that was stable in the baseline regresses; its thresholds are derived from measured run-to-run noise. Planned next: an LLM judge for the explanations, calibrated against human labels.
+The point of the project is the evaluation, not the agent. Expected answers are computed by the same reference functions the tools wrap, so every check is deterministic. Correctness checks (value, unit, regime, missing inputs) decide whether a case passes. Process checks (trajectory, values and inputs traceable to tools) explain why it failed. Runs are traced with Logfire, repeated to measure variation, and reported with Wilson 95 % intervals. Unit tests run in CI on Linux and macOS. A CI gate runs the evaluations on labelled pull requests and on demand, and fails when a case that was stable in the baseline regresses; its thresholds are derived from measured run-to-run noise. Planned next: an LLM judge for the explanations, calibrated against human labels.
 
 ## Results
 
@@ -63,6 +63,26 @@ uv run python -m eng_agent_evals.run_evals --recheck-failures 2      # re-run fa
 uv run python -m eng_agent_evals.gate check results/<file>.json baselines/openai_gpt-5.4-mini-regression.json
 uv run python -m eng_agent_evals.gate baseline results/<run 1>.json results/<run 2>.json -o baselines/<name>.json --finding trap-missing-01=F11
 ```
+
+### CI evaluation gate
+
+The `evals` workflow (`.github/workflows/evals.yml`) calls the OpenAI API with the `OPENAI_API_KEY` repository secret, so every run is billed. With gpt-5.4-mini, a run costs about $0.50 with one repeat and about $1.15 with three.
+
+| Trigger | When | Status |
+|---|---|---|
+| Pull request | labelled `run-evals` and changing `src/`, `data/`, `baselines/` or dependencies | On |
+| Manual | `gh workflow run evals` (optional: `-f model=openai:gpt-5.4-mini -f repeat=3`) | On |
+| Weekly schedule | Mondays 06:00 UTC, three repeats; detects drift in the model behind the API | **Off** |
+
+The weekly schedule is switched off. It is controlled by the repository variable `EVALS_SCHEDULE`; while it is not `on`, the Monday trigger fires but the job is skipped, with no API calls.
+
+```bash
+gh variable set EVALS_SCHEDULE --body on     # enable the weekly schedule
+gh variable delete EVALS_SCHEDULE            # disable it
+gh variable list                             # show whether it is set
+```
+
+GitHub also pauses scheduled workflows in public repositories after 60 days without commits; re-enable with `gh workflow enable evals`. `gh workflow disable evals` would stop every trigger, including pull-request gating.
 
 ## Layout
 

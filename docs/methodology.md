@@ -139,7 +139,7 @@ This assumes that a case labelled stable really is stable, and that its attempts
 - **Within-run repeats understate the variation between runs.** Of 76 cases stable in run 5, 2 failed their first attempt in the CI run: 2.6 % [0.7 %, 9.1 %], about 4.5 times the within-run rate. Repeats in one run share the same time window and API conditions.
 - **Rechecks do not rescue a misclassified case.** For a case that passes about half the time, the rechecks fail too. They protect against one-off failures of genuinely stable cases, and `trap-units-02` in the same run was such a failure.
 
-Baselines are therefore pooled from at least two separate runs, and a case counts as stable only if it passed every attempt in all of them. Excluding the misclassified case, the measured between-run rate for stable cases is about 1.3 % (1 of 76). That gives an expected false-alarm rate of about 3–4 % per gate run. The evidence is one later run, so the estimate is weak. Each weekly run adds evidence, and the baselines should be rebuilt from accumulated runs as it grows.
+Baselines are therefore pooled from at least two separate runs, and a case counts as stable only if it passed every attempt in all of them. Excluding the misclassified case, the measured between-run rate for stable cases is about 1.3 % (1 of 76). That gives an expected false-alarm rate of about 3–4 % per gate run. The evidence is one later run, so the estimate is weak. Each further gate run adds evidence, and the baselines should be rebuilt from accumulated runs as it grows.
 
 Power: a change that breaks a case completely is always caught. A case broken half the time is caught with probability 0.5 × 0.75 ≈ 38 % per run.
 
@@ -160,7 +160,7 @@ The baselines are for gpt-5.4-mini. They pool run 5c (regression) and run 5b (ha
 
 **Where it runs** (`.github/workflows/evals.yml`). The evaluations call a paid API, so the workflow runs:
 - on pull requests labelled `run-evals` that change `src/`, `data/`, `baselines/` or the dependencies. Pull requests that change only documentation or tests cost nothing;
-- weekly on `main`, with three repeats, to detect changes in the model behind the API, which code review cannot catch;
+- weekly on `main`, with three repeats, to detect changes in the model behind the API, which code review cannot catch. This trigger is off unless the repository variable `EVALS_SCHEDULE` is `on` (README), to control API cost; it ran once, on 30 Nov 2026 (both gates passed, ≈ $1.13);
 - on demand.
 
 Each run evaluates both datasets with `--recheck-failures 2` and gates each against its baseline. The gate's report goes to the job summary, and the results files are kept as workflow artifacts for 90 days. Gate runs are not entered in the run log: it records deliberate experiments, and a gate run that changes a baseline is logged with that change.
