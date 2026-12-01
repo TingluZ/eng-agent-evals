@@ -2,7 +2,8 @@ name: evals
 
 # Runs the evaluation suite against the real model API and gates the results
 # against baselines/ (docs/methodology.md, "CI gate"). It costs money, so it runs
-# only on pull requests labelled `run-evals`, weekly on main, and on demand.
+# only on pull requests labelled `run-evals`, on demand, and weekly on main if the
+# repository variable EVALS_SCHEDULE is "on" (off by default; see README).
 
 on:
   pull_request:
@@ -15,7 +16,9 @@ on:
       - "uv.lock"
       - ".github/workflows/evals.yml"
   schedule:
-    - cron: "0 6 * * 1"  # Mondays 06:00 UTC: detects drift in the model behind the API
+    # Mondays 06:00 UTC: detects drift in the model behind the API.
+    # Skipped (no API calls) unless the repository variable EVALS_SCHEDULE is "on".
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       model:
@@ -35,8 +38,11 @@ concurrency:
 jobs:
   gate:
     # Pull requests: only with the label, and never from forks (no secrets for untrusted code).
+    # Schedule: only when switched on with the EVALS_SCHEDULE repository variable.
     if: >-
-      github.event_name != 'pull_request' || (
+      (github.event_name == 'schedule' && vars.EVALS_SCHEDULE == 'on') ||
+      github.event_name == 'workflow_dispatch' || (
+        github.event_name == 'pull_request' &&
         contains(github.event.pull_request.labels.*.name, 'run-evals') &&
         github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
