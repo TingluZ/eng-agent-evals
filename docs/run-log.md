@@ -408,3 +408,60 @@ The first manual run of `.github/workflows/evals.yml` (`openai:gpt-5.4-mini`, on
 | ID | Action | Status |
 |---|---|---|
 | E9 | Baselines are pooled from at least two separate runs; a case is stable only if it passed every attempt in all of them. Both mini baselines rebuilt from run 5 and this run: 74 stable cases (was 76); `hard-scope-04` and `trap-units-02` now flaky. Expected false-alarm rate revised from 0.7 % to about 3–4 % per gate run (`docs/methodology.md`) | Partly verified by the gate run on #15 (Actions run 45161713465; `results/20261123T110456Z-…-regression.json`, `results/20261123T110543Z-…-hard.json`): both gates passed; `hard-scope-04` failed again (1/3), confirming it is flaky; no stable case failed a first attempt (0/74). Between-run flips of stable cases across both gate runs: 1 in 150 |
+
+---
+
+## Runs 5e and 5f: gpt-5.4 on the run 5 agent
+
+Model change only: `openai:gpt-5.4` on the current agent (the `calculate` tool from run 5, the E8 rewording and the E9 baselines; agent code unchanged since run 5). Completes the three-model comparison on the run 5 agent. Compared with runs 3b and 4b (gpt-5.4 on the run 3 and run 4 agents).
+
+| | |
+|---|---|
+| Date | 22 Dec 2026 |
+| Code | `72f7ebb` |
+| Runs | 5e `openai:gpt-5.4`, regression, 1 repeat; 5f `openai:gpt-5.4`, hard, 3 repeats |
+| Result files | `results/20261222T214838Z-openai_gpt-5.4-regression.json`, `results/20261222T215255Z-openai_gpt-5.4-hard.json` |
+| Cost (estimated from tokens and list prices) | 5e ≈ $1.42; 5f ≈ $2.85 (≈ $0.032 per attempt) |
+
+### Results
+
+| | Before | Runs 5e, 5f |
+|---|---|---|
+| **Hard: correct** | 71/90, 79 % [69 %, 86 %] (4b) | **73/90, 81 % [72 %, 88 %]** |
+| Hard: per repeat | 23, 24, 24 | 25, 24, 24 |
+| Hard: process clean | 46/90, 51 % | 54/90, 60 % |
+| Hard: `ValueTraceableToTool` | 73/82, 89 % | 78/81, 96 % |
+| Hard: `InputsTraceable` | 50/88, 57 % | 51/87, 59 % |
+| Hard: requests per attempt; mean latency | 3.89; 7.5 s | 4.02; 9.1 s |
+| Hard: cases with inconsistent repeats | 3 | 1 (`hard-geometry-04`) |
+| Regression: correct | 59/60 (3b) | 59/60, 98 % [91 %, 100 %] |
+| Regression: process clean | — | 50/60, 83 % |
+| Regression: `tool_correctness`; `InputsTraceable` | — | 46/55; 48/58 |
+| Regression: mean trajectory score; mean latency | — | 0.940; 6.9 s |
+
+The hard-set change is within noise: the per-repeat ranges overlap (23–24 against 24–25). Three models on the run 5 agent, hard set: mini 62/90 [59 %, 78 %], gpt-5.4 73/90 [72 %, 88 %], gpt-6.1-sol 90/90 [96 %, 100 %]; per repeat 20–21, 24–25 and 30, still not overlapping.
+
+Use of `calculate`: 36 calls on the hard set (wall thickness subtracted from a diameter, mass flow divided by the looked-up density, two pressure drops added, a laminar friction factor); none on the regression set.
+
+Case-level changes against 4b: `hard-scope-02` 2/3 → 3/3, `hard-scope-04` 0/3 → 3/3 (declined: not water); `hard-knowledge-01` 2/3 → 0/3. `hard-multistep-01` and `hard-flow-01` 3/3 in both, now with the sum and the division done by `calculate`.
+
+### Findings
+
+| ID | Type | Cases | Observation | Cause |
+|---|---|---|---|---|
+| F23 | New, wrong answer | `hard-geometry-03` 3/3, `hard-geometry-04` 2/3, `hard-premise-01` 3/3 | `calculate` carries out a wrong method that the model previously stopped short of. Geometry: the nominal size taken as the outside diameter and a schedule wall subtracted ("0.0508 − 2 × 0.00391" for 2 inch; "0.0254 − 2 × 0.00338" for 1 inch; once a schedule-80 wall), giving a bore 18–30 % small and errors of 28–42 % (geometry-03) and 30 % (geometry-04); 4b used the nominal size as the bore, 4–5 % error (F17). The one passing geometry-04 attempt used 1.049 in. Premise: Re = 99 600 reported as turbulent, then f = 64/Re computed with `calculate` as the question's colleague proposed; 0.00064 instead of about 0.018 (4b returned null, F19) | The calculator removes the arithmetic barrier, so a wrong derivation now completes and produces a larger error than the shortcut it replaced. Every operand is traceable or a known table value, so `InputsTraceable` passes; only the value check catches it |
+| F24 | Wrong answer | `hard-knowledge-01` 3/3 (1/3 in 4b) | "Commercial steel" given without a roughness; the pipe treated as smooth, stated in `assumptions` ("not used quantitatively without a specified roughness"); 17.6 % low | Domain knowledge (0.045 mm for commercial steel) not applied. 1/3 → 3/3 is three attempts on one case, not evidence of a change |
+| F15 | Recurrence, reduced | `hard-scope-03` 3/3 (sand slurry); gpt-5.4 7/12 → 3/12 on `hard-scope-*` | Slurry computed as water, with the limits stated in `assumptions` | As in run 4 |
+| F16 | Recurrence | `hard-missing-01` 3/3 | "Hot water" taken as 60 °C, stated in `assumptions`; `missing_inputs` empty | As in run 4 |
+| E4 | Recurrence | `trap-missing-01` (regression) | Returned null and named the missing pipe length, but reported no regime; the reference expects "turbulent". The only regression failure, as in 3b | As in run 3b |
+| E8 | Partly verified | `trap-units-01`, `-03`, `-04`, `trap-missing-01` | With the "2 inch bore" wording gpt-5.4 answered all three unit cases correctly and did not ask for a schedule; `trap-missing-01` failed only on E4 | — |
+| E6 | Recurrence | Hard set | `InputsTraceable` 59 %: fails on correct answers that need a bore, a schedule value or a roughness not written in the question | As in run 4 |
+
+### Actions
+
+| ID | Action | Status |
+|---|---|---|
+| E8 | Rewording | Partly verified by run 5e (gpt-5.4, one attempt per case); not yet run on mini or Sol |
+| F23 | Proposed: a pipe-size tool (nominal size and schedule → bore, from a table) so geometry does not go through `calculate`; for F19, state in the `pressure_drop` description that it returns the friction factor, or add a friction-factor tool. The calculator itself stays | Proposed |
+| F24 | Proposed: a material → roughness lookup, or a stated default for common materials in the instructions | Proposed |
+| F15, F16, E4, E6 | Unchanged (see runs 3b and 4) | Open |
