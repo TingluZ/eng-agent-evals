@@ -52,7 +52,13 @@ uv sync          # create the environment from uv.lock
 uv run pytest    # reference physics and agent wiring (no API calls)
 ```
 
-Ask the agent a question (requires `OPENAI_API_KEY`; traces go to Logfire if configured):
+Put your OpenAI API key in `.env`, which is gitignored. A variable already set in the shell takes precedence over the file:
+
+```bash
+cp .env.example .env   # then edit .env: OPENAI_API_KEY=sk-...
+```
+
+Ask the agent a question (traces go to Logfire if configured):
 
 ```bash
 uv run ask "Water at 20 °C flows at 2 m/s through 30 m of 50 mm smooth pipe. What is the pressure drop in kPa?"

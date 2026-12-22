@@ -11,6 +11,7 @@ An evaluation suite for an LLM agent that answers questions about internal flow 
 | `src/eng_agent_evals/calculator.py` | Plain arithmetic for the `calculate` tool |
 | `src/eng_agent_evals/agent.py` | Agent, tools, instructions, `Answer` schema |
 | `src/eng_agent_evals/ask.py` | Single-question CLI with tracing |
+| `src/eng_agent_evals/env.py` | Loads local settings from `.env` |
 | `src/eng_agent_evals/dataset.py` | Generates the regression set (60 cases) |
 | `src/eng_agent_evals/hard_dataset.py` | Generates the hard set (30 cases) |
 | `src/eng_agent_evals/evaluators.py` | Custom evaluators |
@@ -38,7 +39,7 @@ uv run python -m eng_agent_evals.run_evals [--dataset regression|hard] [--subset
 - Tests never call real model APIs; use PydanticAI's `TestModel` or `FunctionModel`. Set `PYDANTIC_AI_NO_BANNER=1`.
 - Add dependencies with `uv add`.
 - One change per branch and pull request; do not push to `main`.
-- No secrets in the repository (`.env`, `.logfire/` are ignored).
+- No secrets in the repository (`.env`, `.logfire/` are ignored). Local settings such as `OPENAI_API_KEY` go in `.env` (template: `.env.example`), loaded by `env.load_env()` in the entry points; CI uses repository secrets instead.
 - `notes/` is local and ignored.
 - Update `docs/methodology.md` when the evaluation design changes.
 - Baselines in `baselines/` are rebuilt with `python -m eng_agent_evals.gate baseline`, pooled from at least two separate runs (at least three attempts per case), in their own pull request, with the run-log entry saying the baseline changed. Results files used as baseline sources are committed to `results/`.

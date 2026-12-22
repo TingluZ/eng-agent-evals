@@ -5,7 +5,8 @@
 
 Calls the model API for every case. Prints the Pydantic Evals report and a
 summary with Wilson 95 % intervals, and saves everything as JSON in results/.
-Traces go to Logfire if a token or `logfire auth` credential is present.
+OPENAI_API_KEY is read from the environment or `.env`. Traces go to Logfire if
+a token or `logfire auth` credential is present.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from rich.table import Table
 
 from .agent import DEFAULT_MODEL, Answer, build_agent
 from .dataset import DATASET_PATH, load_dataset
+from .env import load_env
 from .hard_dataset import HARD_DATASET_PATH
 from .evaluators import CORRECTNESS_CHECKS, AgentRun, extract_tool_calls, with_trajectory_evaluators
 
@@ -329,6 +331,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--output-dir", type=Path, default=RESULTS_DIR)
     args = parser.parse_args(argv)
+    load_env()
 
     # Tracing is required, not optional: the trajectory evaluators read tool calls from spans.
     logfire.configure(send_to_logfire="if-token-present", service_name="eng-agent-evals", console=False)
