@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-evals>=2.0",
     "logfire>=5.0",
     "pint>=0.24",
+    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
