@@ -39,7 +39,7 @@ uv run python -m eng_agent_evals.run_evals [--dataset regression|hard] [--subset
 - Tests never call real model APIs; use PydanticAI's `TestModel` or `FunctionModel`. Set `PYDANTIC_AI_NO_BANNER=1`.
 - Add dependencies with `uv add`.
 - One change per branch and pull request; do not push to `main`.
-- No secrets in the repository (`.env`, `.logfire/` are ignored). Local settings such as `OPENAI_API_KEY` go in `.env` (template: `.env.example`), loaded by `env.load_env()` in the entry points; CI uses repository secrets instead.
+- No secrets in the repository (`.env`, `.logfire/` are ignored). Local settings such as `OPENAI_API_KEY` go in `.env` (template: `.env.example`), loaded by `env.load_env()` in the entry points, and take precedence over shell variables; CI has no `.env` and uses repository secrets.
 - `notes/` is local and ignored.
 - Update `docs/methodology.md` when the evaluation design changes.
 - Baselines in `baselines/` are rebuilt with `python -m eng_agent_evals.gate baseline`, pooled from at least two separate runs (at least three attempts per case), in their own pull request, with the run-log entry saying the baseline changed. Results files used as baseline sources are committed to `results/`.

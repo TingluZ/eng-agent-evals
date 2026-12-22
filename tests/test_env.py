@@ -15,10 +15,19 @@ def test_loads_variables_from_the_file(tmp_path, monkeypatch):
     assert os.environ["OPENAI_API_KEY"] == "sk-test-from-file"
 
 
-def test_variables_already_set_take_precedence(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-from-shell")
+def test_the_file_takes_precedence_over_a_stale_shell_variable(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-expired-from-shell")
     env = tmp_path / ".env"
     env.write_text("OPENAI_API_KEY=sk-test-from-file\n")
+    load_env(env)
+    assert os.environ["OPENAI_API_KEY"] == "sk-test-from-file"
+
+
+def test_shell_variables_not_in_the_file_are_kept(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-from-shell")
+    env = tmp_path / ".env"
+    env.write_text("LOGFIRE_TOKEN=test\n")
+    monkeypatch.delenv("LOGFIRE_TOKEN", raising=False)
     load_env(env)
     assert os.environ["OPENAI_API_KEY"] == "sk-from-shell"
 

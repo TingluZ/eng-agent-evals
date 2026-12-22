@@ -52,7 +52,7 @@ uv sync          # create the environment from uv.lock
 uv run pytest    # reference physics and agent wiring (no API calls)
 ```
 
-Put your OpenAI API key in `.env`, which is gitignored. A variable already set in the shell takes precedence over the file:
+Put your OpenAI API key in `.env`, which is gitignored. Values in `.env` take precedence over variables set in the shell:
 
 ```bash
 cp .env.example .env   # then edit .env: OPENAI_API_KEY=sk-...
