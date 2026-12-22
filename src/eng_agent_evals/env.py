@@ -15,7 +15,8 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 def load_env(path: Path = ENV_FILE) -> bool:
     """Load `path` into the environment if it exists, and return whether it did.
 
-    Variables already set win over the file, so CI secrets and one-off
-    `export`s take precedence over a local `.env`.
+    The file wins over variables already set, so a stale key exported in a
+    shell profile cannot shadow the one in `.env`. CI has no `.env` and uses
+    its secrets unchanged.
     """
-    return load_dotenv(path, override=False)
+    return load_dotenv(path, override=True)
